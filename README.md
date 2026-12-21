@@ -1,29 +1,23 @@
 # BREMAX Updates
 
-Questo repository pubblico è il canale ufficiale di distribuzione degli aggiornamenti BREMAX.
+Repository pubblico dedicato alla distribuzione degli aggiornamenti ufficiali di BREMAX.
 
-## Separazione e sicurezza
+- Il codice sorgente e lo sviluppo rimangono nel repository privato `massimobottello-art/BREMAX`.
+- Gli installer Windows sono pubblicati come asset delle release GitHub del repository principale.
+- `latest.json` è il manifest pubblico letto dall'updater desktop.
+- Ogni manifest deve contenere versione, piattaforma, URL HTTPS dell'installer e checksum SHA-256.
 
-- Il codice sorgente e lo sviluppo restano nel repository privato `massimobottello-art/BREMAX`.
-- Questo repository contiene esclusivamente installer Windows, manifest di aggiornamento e checksum SHA-256.
-- Non contiene codice sorgente, dati personali o credenziali.
-- L'updater deve scaricare soltanto file da questo repository e verificare SHA-256 prima di avviare l'installazione.
+## Manifest attualmente pubblicato
 
-## Stato verificato — 21 dicembre 2026
+La versione attualmente dichiarata da `latest.json` è **0.2.3** per **Windows x64**. L'installer punta alla release Windows build 12 del repository principale; il checksum è stato copiato dal digest SHA-256 dell'asset pubblicato su GitHub.
 
-- Repository privato di sviluppo: `massimobottello-art/BREMAX`.
-- Repository pubblico di distribuzione: `massimobottello-art/BREMAX-Updates`.
-- Build BREMAX 0.2.4 RC43: compilazione, test, installazione di prova, avvio, collegamenti e disinstallazione superati nella pipeline Windows.
-- Installer RC43 pubblicato nel repository privato.
-- Il trasferimento dell'installer nel presente repository e il collegamento del manifest all'updater desktop non sono ancora completati.
-- L'aggiornamento automatico NON è ancora operativo e non deve essere dichiarato attivo.
+## Limiti operativi da completare
 
-## Struttura prevista
+La pubblicazione del manifest è stata eseguita per la build 0.2.3. Per rendere automatico anche il passaggio alle versioni successive, la pipeline di rilascio deve aggiornare questo repository dopo aver pubblicato il nuovo installer. Tale passaggio richiede una credenziale GitHub Actions con permesso di scrittura su `massimobottello-art/BREMAX-Updates`; il token non deve essere inserito nel codice sorgente.
 
-- `latest.json`: versione, piattaforma, URL HTTPS dell'installer e SHA-256.
-- `releases/`: esclusivamente pacchetti di installazione Windows.
-- `BREMAX-SHA256.txt`: checksum del pacchetto distribuito.
+L'updater deve essere considerato operativo per una nuova versione solo dopo una prova su un'installazione Windows reale, con download, verifica SHA-256, avvio dell'installer e riapertura dell'applicazione.
 
-## Requisito per l'automazione
+## File
 
-La pipeline privata deve pubblicare gli asset in questo repository usando un'autorizzazione di scrittura limitata al solo repository di distribuzione. Non inserire token personali o credenziali nel programma desktop. Dopo la pubblicazione occorre verificare il download anonimo del manifest e dell'installer, il checksum e l'aggiornamento su Windows prima di attivare il canale.
+- `latest.json`: manifest della versione corrente.
+- `releases/`: eventuali pacchetti di distribuzione aggiuntivi.
