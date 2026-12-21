@@ -1,7 +1,7 @@
 {
   "product": "BREMAX",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "platform": "win32-x64",
-  "installer": "https://github.com/massimobottello-art/BREMAX/releases/download/bremax-windows-build-12/Brem%40x.Setup.0.2.3.exe",
-  "sha256": "95087f05cd5149e75b721d0a41a40a1661d7e966ab62fb9d620ac5dcd8363f77"
+  "installer": "https://github.com/massimobottello-art/BREMAX/releases/download/v0.2.4-rc.43/Brem%40x.Setup.0.2.4.exe",
+  "sha256": "6aaff092ee4bc98bc7b1cee2d5cd7da22c6ed5be15ee54b2f8aa9eeddbacf28f"
 }
