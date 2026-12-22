@@ -1,23 +1,29 @@
 # BREMAX Updates
 
-Repository pubblico dedicato alla distribuzione degli aggiornamenti ufficiali di BREMAX.
+Repository pubblico dedicato al canale di distribuzione degli aggiornamenti ufficiali di BREMAX.
 
 - Il codice sorgente e lo sviluppo rimangono nel repository privato `massimobottello-art/BREMAX`.
-- Gli installer Windows sono pubblicati come asset delle release GitHub del repository principale.
-- `latest.json` è il manifest pubblico letto dall'updater desktop.
-- Ogni manifest deve contenere versione, piattaforma, URL HTTPS dell'installer e checksum SHA-256.
+- L'updater desktop legge il manifest pubblico `latest.json`.
+- Un aggiornamento è distribuibile soltanto quando installer e manifest sono entrambi raggiungibili pubblicamente senza autenticazione e il checksum SHA-256 coincide.
 
-## Manifest attualmente pubblicato
+## Stato operativo verificato
 
-La versione attualmente dichiarata da `latest.json` è **0.2.3** per **Windows x64**. L'installer punta alla release Windows build 12 del repository principale; il checksum è stato copiato dal digest SHA-256 dell'asset pubblicato su GitHub.
+**L'aggiornamento automatico end-to-end non è attualmente operativo.**
 
-## Limiti operativi da completare
+Il manifest `latest.json` presente in questo repository dichiara la versione 0.2.4, ma il suo URL installer punta a una release del repository privato `BREMAX`. Un'installazione desktop non autenticata non può scaricare quell'asset privato. La corrispondenza del checksum non rende pubblico il file.
 
-La pubblicazione del manifest è stata eseguita per la build 0.2.3. Per rendere automatico anche il passaggio alle versioni successive, la pipeline di rilascio deve aggiornare questo repository dopo aver pubblicato il nuovo installer. Tale passaggio richiede una credenziale GitHub Actions con permesso di scrittura su `massimobottello-art/BREMAX-Updates`; il token non deve essere inserito nel codice sorgente.
+Le prerelease 0.2.4 del repository privato sono build candidate e non costituiscono, da sole, un canale di aggiornamento funzionante.
 
-L'updater deve essere considerato operativo per una nuova versione solo dopo una prova su un'installazione Windows reale, con download, verifica SHA-256, avvio dell'installer e riapertura dell'applicazione.
+## Condizioni per attivare il canale
+
+1. Pubblicare l'installer Windows in una destinazione accessibile anonimamente.
+2. Pubblicare qui un manifest aggiornato che punti a quell'installer pubblico.
+3. Verificare da una sessione senza autenticazione il download completo e il checksum SHA-256.
+4. Eseguire una prova end-to-end su un'installazione Windows di test: rilevamento versione, download, verifica hash, avvio installer e riapertura dell'app.
+
+La pipeline del repository privato deve ottenere un'autorizzazione di pubblicazione limitata a questo repository pubblico. La connessione GitHub usata per modificare i repository da ChatGPT non è automaticamente disponibile come credenziale nei workflow GitHub Actions. Nessuna credenziale personale deve essere inserita nel codice sorgente.
 
 ## File
 
-- `latest.json`: manifest della versione corrente.
+- `latest.json`: manifest letto dall'updater; non considerarlo prova di disponibilità finché l'URL indicato non è pubblicamente scaricabile.
 - `releases/`: eventuali pacchetti di distribuzione aggiuntivi.
