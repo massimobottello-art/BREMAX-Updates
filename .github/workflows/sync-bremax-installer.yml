@@ -86,11 +86,13 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v$VERSION"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" installer.exe \
-            --title "BREMAX $VERSION" \
+          TARGET="Brem@x.Setup.$VERSION.exe"
+          cp installer.exe "$TARGET"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$TARGET" \\
+            --title "BREMAX $VERSION" \\
             --notes "Verified Windows installer mirrored from massimobottello-art/BREMAX. SHA-256 is recorded in latest.json."
-          gh release upload "$TAG" installer.exe --clobber
-          gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "installer.exe") | .name' >/dev/null
+          gh release upload "$TAG" "$TARGET" --clobber
+          gh release view "$TAG" --json assets --jq --arg name "$TARGET" '.assets[] | select(.name == $name) | .name' | grep -Fx "$TARGET" >/dev/null
 
       - name: Update signed-by-hash manifest
         env:
@@ -103,7 +105,7 @@ jobs:
             "product": "BREMAX",
             "version": "$VERSION",
             "platform": "win32-x64",
-            "installer": "https://github.com/massimobottello-art/BREMAX-Updates/releases/download/v$VERSION/installer.exe",
+            "installer": "https://github.com/massimobottello-art/BREMAX-Updates/releases/download/v$VERSION/Brem%40x.Setup.$VERSION.exe",
             "sha256": "$SHA256"
           }
           EOF
