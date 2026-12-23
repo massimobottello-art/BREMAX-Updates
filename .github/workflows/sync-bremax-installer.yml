@@ -88,11 +88,11 @@ jobs:
           TAG="v$VERSION"
           TARGET="Brem@x.Setup.$VERSION.exe"
           cp installer.exe "$TARGET"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$TARGET" \\
-            --title "BREMAX $VERSION" \\
-            --notes "Verified Windows installer mirrored from massimobottello-art/BREMAX. SHA-256 is recorded in latest.json."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "BREMAX $VERSION" --notes "Verified Windows installer mirrored from massimobottello-art/BREMAX. SHA-256 is recorded in latest.json."
+          fi
           gh release upload "$TAG" "$TARGET" --clobber
-          gh release view "$TAG" --json assets --jq --arg name "$TARGET" '.assets[] | select(.name == $name) | .name' | grep -Fx "$TARGET" >/dev/null
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$TARGET" >/dev/null
 
       - name: Update signed-by-hash manifest
         env:
