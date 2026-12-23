@@ -21,10 +21,14 @@ jobs:
       - name: Wait for the verified BREMAX installer
         id: installer
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.BREMAX_REPO_TOKEN || secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
+          if ! gh api repos/massimobottello-art/BREMAX >/dev/null 2>&1; then
+            echo "Missing access to private BREMAX repository. Add BREMAX_REPO_TOKEN in BREMAX-Updates > Settings > Secrets and variables > Actions." >&2
+            exit 1
+          fi
           VERSION="$(gh api repos/massimobottello-art/BREMAX/contents/package.json --jq '.content' | base64 --decode | jq -r '.version')"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid BREMAX version: $VERSION" >&2
@@ -65,9 +69,10 @@ jobs:
         env:
           SOURCE_URL: ${{ steps.installer.outputs.source_url }}
           SOURCE_DIGEST: ${{ steps.installer.outputs.source_digest }}
+          GH_TOKEN: ${{ secrets.BREMAX_REPO_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 "$SOURCE_URL" -o installer.exe
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$SOURCE_URL" -o installer.exe
           ACTUAL="$(sha256sum installer.exe | awk '{print $1}')"
           if [[ -n "$SOURCE_DIGEST" ]]; then
             EXPECTED="${SOURCE_DIGEST#sha256:}"
