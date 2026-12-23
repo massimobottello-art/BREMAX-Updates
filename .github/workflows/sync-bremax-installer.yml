@@ -1,0 +1,116 @@
+name: Sync verified BREMAX installer to legacy updater channel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-bremax-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout updater channel
+        uses: actions/checkout@v4
+
+      - name: Wait for the verified BREMAX installer
+        id: installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(curl -fsSL https://raw.githubusercontent.com/massimobottello-art/BREMAX/main/package.json | jq -r '.version')"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid BREMAX version: $VERSION" >&2
+            exit 1
+          fi
+          ASSET="Brem@x.Setup.$VERSION.exe"
+          echo "Waiting for $ASSET in a successful BREMAX Windows build release."
+          FOUND=""
+          for attempt in $(seq 1 90); do
+            RELEASES="$(gh api repos/massimobottello-art/BREMAX/releases?per_page=100)"
+            FOUND="$(jq -r --arg asset "$ASSET" '
+              [.[] | select(.draft == false) | . as $release |
+               .assets[]? | select(.name == $asset) |
+               {tag: $release.tag_name, url: .browser_download_url, digest: .digest}] |
+              sort_by(.tag) | last // empty
+            ' <<< "$RELEASES")"
+            if [[ -n "$FOUND" && "$FOUND" != "null" ]]; then
+              TAG="$(jq -r '.tag' <<< "$FOUND")"
+              URL="$(jq -r '.url' <<< "$FOUND")"
+              DIGEST="$(jq -r '.digest // empty' <<< "$FOUND")"
+              if [[ "$URL" == https://github.com/massimobottello-art/BREMAX/releases/download/* ]]; then
+                echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+                echo "source_url=$URL" >> "$GITHUB_OUTPUT"
+                echo "source_tag=$TAG" >> "$GITHUB_OUTPUT"
+                echo "source_digest=$DIGEST" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "Build asset not published yet (attempt $attempt/90)."
+            sleep 30
+          done
+          echo "Timed out waiting for the verified installer for BREMAX $VERSION." >&2
+          exit 1
+
+      - name: Download and independently verify installer
+        id: verify
+        env:
+          SOURCE_URL: ${{ steps.installer.outputs.source_url }}
+          SOURCE_DIGEST: ${{ steps.installer.outputs.source_digest }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "$SOURCE_URL" -o installer.exe
+          ACTUAL="$(sha256sum installer.exe | awk '{print $1}')"
+          if [[ -n "$SOURCE_DIGEST" ]]; then
+            EXPECTED="${SOURCE_DIGEST#sha256:}"
+            if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+              echo "GitHub asset digest mismatch." >&2
+              exit 1
+            fi
+          fi
+          echo "sha256=$ACTUAL" >> "$GITHUB_OUTPUT"
+
+      - name: Publish installer on legacy-compatible channel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.installer.outputs.version }}
+          ASSET: ${{ steps.installer.outputs.asset }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" installer.exe \
+            --title "BREMAX $VERSION" \
+            --notes "Verified Windows installer mirrored from massimobottello-art/BREMAX. SHA-256 is recorded in latest.json."
+          gh release upload "$TAG" installer.exe --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "installer.exe") | .name' >/dev/null
+
+      - name: Update signed-by-hash manifest
+        env:
+          VERSION: ${{ steps.installer.outputs.version }}
+          SHA256: ${{ steps.verify.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          cat > latest.json <<EOF
+          {
+            "product": "BREMAX",
+            "version": "$VERSION",
+            "platform": "win32-x64",
+            "installer": "https://github.com/massimobottello-art/BREMAX-Updates/releases/download/v$VERSION/installer.exe",
+            "sha256": "$SHA256"
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(updates): publish BREMAX $VERSION manifest"
+            git push
+          fi
